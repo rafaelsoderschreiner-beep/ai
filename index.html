@@ -145,31 +145,25 @@
       const msgBot = adicionarMensagem("Digitando...", "bot");
 
       try {
-        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${CHAVE_GROQ}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
-            messages: historico
-          })
+        // 1. Busca os modelos ativos na sua conta Groq automaticamente
+        const resModelos = await fetch("https://api.groq.com/openai/v1/models", {
+          headers: { "Authorization": `Bearer ${CHAVE_GROQ}` }
         });
+        const dadosModelos = await resModelos.json();
 
-        const dados = await res.json();
-
-        if (!res.ok) {
-          throw new Error(dados.error?.message || "Erro na API");
+        if (!resModelos.ok) {
+          throw new Error(dadosModelos.error?.message || "Erro ao verificar modelos");
         }
 
-        const resposta = dados.choices[0].message.content;
-        msgBot.textContent = resposta;
-        historico.push({ role: "assistant", content: resposta });
-      } catch (erro) {
-        msgBot.textContent = `Deu ruim: ${erro.message}`;
-      }
-    });
-  </script>
-</body>
-</html>
+        const modelosChat = dadosModelos.data.filter(m => 
+          !m.id.includes("whisper") && !m.id.includes("guard") && !m.id.includes("tts")
+        );
+
+        const modeloEscolhido = 
+          modelosChat.find(m => m.id.includes("llama"))?.id ||
+          modelosChat.find(m => m.id.includes("qwen"))?.id ||
+          modelosChat.find(m => m.id.includes("gemma"))?.id ||
+          modelosChat[0].id;
+
+        // 2. Envia a mensagem usando o modelo ativo encontrado
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
