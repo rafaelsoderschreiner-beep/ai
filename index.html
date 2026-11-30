@@ -19,9 +19,7 @@
     header {
       background-color: #121217;
       padding: 14px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      text-align: center;
       border-bottom: 2px solid #fa1e4e;
       box-shadow: 0 0 15px rgba(250, 30, 78, 0.35);
     }
@@ -30,15 +28,6 @@
       font-size: 1.2rem;
       letter-spacing: 2px;
       text-transform: uppercase;
-    }
-    #btn-key {
-      background: #1c1c24;
-      border: 1px solid #fa1e4e;
-      color: #fff;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 0.8rem;
-      cursor: pointer;
     }
     #chat {
       flex: 1;
@@ -103,7 +92,6 @@
 
   <header>
     <h1>🔥 IA DOS CRIAS</h1>
-    <button id="btn-key" title="Configurar Chave API">⚙️ Chave</button>
   </header>
 
   <div id="chat">
@@ -116,7 +104,11 @@
   </form>
 
   <script>
-    // Registra o Service Worker para permitir gerar o APK
+    // ==========================================
+    // COLE SUA CHAVE DA GROQ AQUI EMBAIXO:
+    const CHAVE_GROQ = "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";
+    // ==========================================
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
@@ -124,26 +116,6 @@
     const chat = document.getElementById("chat");
     const form = document.getElementById("form");
     const input = document.getElementById("input");
-    const btnKey = document.getElementById("btn-key");
-
-    function obterChave() {
-      let chave = localStorage.getItem("groq_api_key");
-      if (!chave) {
-        chave = prompt("Cole sua API Key gratuita da Groq (gsk_...):");
-        if (chave && chave.trim() !== "") {
-          localStorage.setItem("groq_api_key", chave.trim());
-        }
-      }
-      return localStorage.getItem("groq_api_key");
-    }
-
-    btnKey.addEventListener("click", () => {
-      const novaChave = prompt("Digite ou atualize sua API Key da Groq:", localStorage.getItem("groq_api_key") || "");
-      if (novaChave !== null && novaChave.trim() !== "") {
-        localStorage.setItem("groq_api_key", novaChave.trim());
-        alert("Chave salva com sucesso!");
-      }
-    });
 
     let historico = [
       {
@@ -166,12 +138,6 @@
       const texto = input.value.trim();
       if (!texto) return;
 
-      const apiKey = obterChave();
-      if (!apiKey) {
-        adicionarMensagem("⚠️ Você precisa colocar sua API Key da Groq clicando em '⚙️ Chave' lá em cima.", "bot");
-        return;
-      }
-
       adicionarMensagem(texto, "user");
       historico.push({ role: "user", content: texto });
       input.value = "";
@@ -182,7 +148,7 @@
         const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: {
-            "Authorization": `Bearer ${apiKey}`,
+            "Authorization": `Bearer ${CHAVE_GROQ}`,
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
@@ -201,7 +167,7 @@
         msgBot.textContent = resposta;
         historico.push({ role: "assistant", content: resposta });
       } catch (erro) {
-        msgBot.textContent = `Deu ruim: ${erro.message}. Confere sua chave no botão ⚙️ lá em cima.`;
+        msgBot.textContent = `Deu ruim: ${erro.message}`;
       }
     });
   </script>
