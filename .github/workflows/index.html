@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IA dos Crias</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#fa1e4e">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body {
+      background-color: #0b0b0e;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      background-color: #121217;
+      padding: 16px;
+      text-align: center;
+      border-bottom: 2px solid #fa1e4e;
+      box-shadow: 0 0 15px rgba(250, 30, 78, 0.4);
+    }
+    header h1 {
+      color: #fa1e4e;
+      font-size: 1.3rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    #chat {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+    .user {
+      background-color: #fa1e4e;
+      color: #fff;
+      align-self: flex-end;
+      border-bottom-right-radius: 2px;
+    }
+    .bot {
+      background-color: #16161d;
+      border: 1px solid #2a2a35;
+      color: #e0e0e0;
+      align-self: flex-start;
+      border-bottom-left-radius: 2px;
+    }
+    form {
+      display: flex;
+      padding: 10px;
+      background-color: #121217;
+      border-top: 1px solid #2a2a35;
+      gap: 8px;
+    }
+    input {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #fa1e4e;
+      background-color: #16161d;
+      color: #fff;
+      outline: none;
+    }
+    button {
+      padding: 0 18px;
+      border: none;
+      border-radius: 8px;
+      background-color: #fa1e4e;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🔥 IA DOS CRIAS</h1>
+  </header>
+
+  <div id="chat">
+    <div class="msg bot">Salve! IA dos Crias na área. Manda a boa que eu te ajudo.</div>
+  </div>
+
+  <form id="form">
+    <input type="text" id="input" placeholder="Digita aí..." required autocomplete="off">
+    <button type="submit">Enviar</button>
+  </form>
+
+  <script>
+    const API_KEY = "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"; // Coloque sua chave da Groq aqui
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+
+    let historico = [
+      {
+        role: "system",
+        content: "Você é a IA dos Crias. Fale de forma parceira, direta, com gírias leves brasileiras (como 'salve', 'papo reto', 'tá ligado', 'marcha'), sempre mantendo o respeito e ajudando de verdade."
+      }
+    ];
+
+    function adicionarMensagem(texto, classe) {
+      const div = document.createElement("div");
+      div.className = `msg ${classe}`;
+      div.textContent = texto;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const texto = input.value.trim();
+      if (!texto) return;
+
+      adicionarMensagem(texto, "user");
+      historico.push({ role: "user", content: texto });
+      input.value = "";
+
+      const msgBot = adicionarMensagem("Digitando...", "bot");
+
+      try {
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${API_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: "llama-3.3-70b-versatile",
+            messages: historico
+          })
+        });
+
+        const dados = await res.json();
+        const resposta = dados.choices[0].message.content;
+        msgBot.textContent = resposta;
+        historico.push({ role: "assistant", content: resposta });
+      } catch (erro) {
+        msgBot.textContent = "Deu ruim na conexão. Confere sua chave API ou a internet.";
+      }
+    });
+  </script>
+</body>
+</html>
