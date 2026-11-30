@@ -167,3 +167,30 @@
 
         // 2. Envia a mensagem usando o modelo ativo encontrado
         const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${CHAVE_GROQ}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: modeloEscolhido,
+            messages: historico
+          })
+        });
+
+        const dados = await res.json();
+
+        if (!res.ok) {
+          throw new Error(dados.error?.message || "Erro na API");
+        }
+
+        const resposta = dados.choices[0].message.content;
+        msgBot.textContent = resposta;
+        historico.push({ role: "assistant", content: resposta });
+      } catch (erro) {
+        msgBot.textContent = `Deu ruim: ${erro.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
