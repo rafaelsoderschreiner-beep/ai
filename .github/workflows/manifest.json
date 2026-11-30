@@ -1,0 +1,15 @@
+{
+  "name": "IA dos Crias",
+  "short_name": "IA Crias",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0b0e",
+  "theme_color": "#fa1e4e",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/4712/4712035.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
