@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>IA dos Crias</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#fa1e4e">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body {
+      background-color: #0b0b0e;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    header {
+      background-color: #121217;
+      padding: 14px 18px;
+      text-align: center;
+      border-bottom: 2px solid #fa1e4e;
+      box-shadow: 0 0 15px rgba(250, 30, 78, 0.35);
+    }
+    header h1 {
+      color: #fa1e4e;
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    #chat {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 84%;
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+    .user {
+      background-color: #fa1e4e;
+      color: #fff;
+      align-self: flex-end;
+      border-bottom-right-radius: 2px;
+    }
+    .bot {
+      background-color: #16161d;
+      border: 1px solid #2a2a35;
+      color: #e4e4e7;
+      align-self: flex-start;
+      border-bottom-left-radius: 2px;
+    }
+    form {
+      display: flex;
+      padding: 10px;
+      background-color: #121217;
+      border-top: 1px solid #2a2a35;
+      gap: 8px;
+    }
+    input {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #fa1e4e;
+      background-color: #16161d;
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+    }
+    button[type="submit"] {
+      padding: 0 18px;
+      border: none;
+      border-radius: 8px;
+      background-color: #fa1e4e;
+      color: #fff;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🔥 IA DOS CRIAS</h1>
+  </header>
+
+  <div id="chat">
+    <div class="msg bot">Salve! IA dos Crias na área. Manda a boa que eu te ajudo.</div>
+  </div>
+
+  <form id="form">
+    <input type="text" id="input" placeholder="Digita aí..." required autocomplete="off">
+    <button type="submit">Enviar</button>
+  </form>
+
+  <script>
+    // ==========================================
+    // COLE SUA CHAVE DA GROQ AQUI EMBAIXO:
+    const CHAVE_GROQ = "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";
+    // ==========================================
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+
+    let historico = [
+      {
+        role: "system",
+        content: "Você é a IA dos Crias. Fale de forma parceira, direta, com gírias leves brasileiras (como 'salve', 'papo reto', 'tá ligado', 'marcha'), sempre mantendo o respeito e ajudando de verdade."
+      }
+    ];
+
+    function adicionarMensagem(texto, classe) {
+      const div = document.createElement("div");
+      div.className = `msg ${classe}`;
+      div.textContent = texto;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const texto = input.value.trim();
+      if (!texto) return;
+
+      adicionarMensagem(texto, "user");
+      historico.push({ role: "user", content: texto });
+      input.value = "";
+
+      const msgBot = adicionarMensagem("Digitando...", "bot");
+
+      try {
+        // 1. Busca os modelos ativos na sua conta Groq automaticamente
+        const resModelos = await fetch("https://api.groq.com/openai/v1/models", {
+          headers: { "Authorization": `Bearer ${CHAVE_GROQ}` }
+        });
+        const dadosModelos = await resModelos.json();
+
+        if (!resModelos.ok) {
+          throw new Error(dadosModelos.error?.message || "Erro ao verificar modelos");
+        }
+
+        const modelosChat = dadosModelos.data.filter(m => 
+          !m.id.includes("whisper") && !m.id.includes("guard") && !m.id.includes("tts")
+        );
+
+        const modeloEscolhido = 
+          modelosChat.find(m => m.id.includes("llama"))?.id ||
+          modelosChat.find(m => m.id.includes("qwen"))?.id ||
+          modelosChat.find(m => m.id.includes("gemma"))?.id ||
+          modelosChat[0].id;
+
+        // 2. Envia a mensagem usando o modelo ativo encontrado
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${CHAVE_GROQ}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: modeloEscolhido,
+            messages: historico
+          })
+        });
+
+        const dados = await res.json();
+
+        if (!res.ok) {
+          throw new Error(dados.error?.message || "Erro na API");
+        }
+
+        const resposta = dados.choices[0].message.content;
+        msgBot.textContent = resposta;
+        historico.push({ role: "assistant", content: resposta });
+      } catch (erro) {
+        msgBot.textContent = `Deu ruim: ${erro.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
